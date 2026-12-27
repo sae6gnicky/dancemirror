@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>춤 연습실</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#17132b;color:#f4f1ff;font-family:system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,footer{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-items:center}
+input{flex:1;min-width:160px;padding:10px;border-radius:8px;border:1px solid #5b4f91;background:#241e42;color:inherit;font-size:16px}
+button,select{padding:10px 14px;border-radius:8px;border:0;background:#3a3168;color:inherit;font-size:15px}
+button.main{background:#ffd23f;color:#17132b;font-weight:700}
+main{flex:1;min-height:0;display:grid;grid-template:1fr/1fr 1fr;gap:4px}
+main.stack{grid-template:1fr 1fr/1fr}
+section{position:relative;min:0;min-height:0;min-width:0;background:#000;display:grid;place-items:center;overflow:hidden;text-align:center}
+iframe,video{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+.flip{transform:scaleX(-1)}
+#msg,#hint{padding:16px;color:#c8c0ee}
+</style>
+</head>
+<body>
+<header>
+  <input id="url" placeholder="유튜브 링크 붙여넣기" aria-label="유튜브 링크">
+  <button class="main" id="load">영상 열기</button>
+  <button class="main" id="cam">카메라 켜기</button>
+</header>
+<main id="stage">
+  <section id="yt"><p id="hint">따라 출 영상의 링크를 넣어 주세요</p></section>
+  <section><p id="msg">카메라 켜기를 눌러 주세요</p><video id="me" class="flip" autoplay playsinline muted></video></section>
+</main>
+<footer>
+  <label>속도 <select id="speed"><option value="0.5">0.5배</option><option value="0.75">0.75배</option><option value="1" selected>1배</option></select></label>
+  <button id="flipV">영상 좌우반전</button>
+  <button id="flipC">카메라 좌우반전</button>
+  <button id="layout">좌우/위아래</button>
+</footer>
+<script>
+const $=id=>document.getElementById(id);
+let frame;
+function videoId(s){
+  const m=s.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return m?m[1]:null;
+}
+function setSpeed(){
+  frame?.contentWindow.postMessage(JSON.stringify({event:'command',func:'setPlaybackRate',args:[+$('speed').value]}),'*');
+}
+$('load').onclick=()=>{
+  const id=videoId($('url').value.trim());
+  if(!id){alert('유튜브 링크를 확인해 주세요');return}
+  const flipped=frame?.classList.contains('flip');
+  frame=document.createElement('iframe');
+  frame.src=`https://www.youtube.com/embed/${id}?enablejsapi=1&playsinline=1&rel=0&loop=1&playlist=${id}`;
+  frame.allow='autoplay; encrypted-media; fullscreen';
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  if(flipped)frame.className='flip';
+  frame.onload=()=>setTimeout(setSpeed,1000);
+  $('yt').replaceChildren(frame);
+};
+$('speed').onchange=setSpeed;
+$('cam').onclick=async()=>{
+  try{
+    $('me').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    $('msg').hidden=true;
+  }catch(e){
+    $('msg').textContent='카메라를 열 수 없어요. 브라우저의 카메라 권한을 허용하고 https 주소로 접속했는지 확인해 주세요.';
+  }
+};
+$('flipV').onclick=()=>frame?.classList.toggle('flip');
+$('flipC').onclick=()=>$('me').classList.toggle('flip');
+$('layout').onclick=()=>$('stage').classList.toggle('stack');
+</script>
+</body>
+</html>
